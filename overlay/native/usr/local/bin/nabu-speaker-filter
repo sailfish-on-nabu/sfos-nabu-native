@@ -7,6 +7,7 @@ import re
 PHYSICAL = {
     'alsa_output.platform-sound.HiFi__Speaker__sink',
     'alsa_output.platform-sound.Speaker__Speaker__sink',
+    'alsa_output.platform-sound.Speaker__SpeakerFallback__sink',
 }
 FILTER = 'nabu_speaker'
 

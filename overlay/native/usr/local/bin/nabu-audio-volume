@@ -8,6 +8,7 @@ import time
 sinks = {
     'alsa_output.platform-sound.HiFi__Speaker__sink',
     'alsa_output.platform-sound.Speaker__Speaker__sink',
+    'alsa_output.platform-sound.Speaker__SpeakerFallback__sink',
 }
 marker = Path.home() / '.local/state/nabu/audio-volume-initialized'
 if not marker.exists():

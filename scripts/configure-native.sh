@@ -41,6 +41,7 @@ systemctl enable nabu-accelerometer.service
 systemctl enable nabu-doubletap.service
 systemctl enable nabu-refresh-rate.service
 /usr/local/sbin/nabu-install-display-settings
+/usr/local/sbin/nabu-install-keyboard-geometry
 install -m644 /usr/share/nabu-camera/ViewfinderOutput.qml \
     /usr/lib64/qt5/qml/com/jolla/camera/capture/ViewfinderOutput.qml
 sed -i 's|^canberra.filename =.*|canberra.filename = nabu-camera-shutter|' \
@@ -68,6 +69,7 @@ find /var/log -type f -delete
 rm -rf /lib/modules/4.14.180-SailfishOS
 touch /etc/machine-id
 ldconfig
-depmod -a "$(ls /usr/lib/modules | head -n 1)"
+kernel_release=$(cat /boot/kernel-release.txt)
+depmod -a "$kernel_release"
 rpm -Va --nofiles --noscripts
 rpm -qa --qf '%{NAME}.%{ARCH} %{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' | sort > /etc/sailfish-native-packages.txt

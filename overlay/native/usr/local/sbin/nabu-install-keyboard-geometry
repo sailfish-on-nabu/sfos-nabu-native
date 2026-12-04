@@ -1,0 +1,63 @@
+#!/usr/bin/python3
+"""Apply the nabu Wayland keyboard geometry rules to the installed Silica QML."""
+import os
+from pathlib import Path
+from shutil import copy2, copymode
+from tempfile import NamedTemporaryFile
+
+
+def update(page):
+    original = page.read_text(encoding="utf-8")
+    transpose = """    // This does not change on runtime
+    property bool _transpose: (screenRotation % 180) != 0
+             // HACK: This fixes VKB in emulator, where currently screen rotation is fixed and
+             // screen size changes when switching between portrait/landscape mode.
+             || (width > height != Screen.width > Screen.height)
+"""
+    patched_transpose = """    // nabu: The clipping item and Maliit rectangle use the fixed Wayland output axes.
+    // The page and the Silica Screen properties can rotate independently of those axes.
+    property bool _transpose: false
+"""
+    text = original
+    if patched_transpose not in text:
+        if text.count(transpose) != 1:
+            raise SystemExit(f"{page}: expected one stock keyboard transpose binding")
+        text = text.replace(transpose, patched_transpose, 1)
+
+    # Preserve the indentation used by the installed Silica version.
+    clip_binding = "clip: stack.panelSize > 0"
+    offset_comment = "// nabu: In these orientations the panel covers the low coordinate edge."
+    if offset_comment not in text:
+        if text.count(clip_binding) != 1:
+            raise SystemExit(f"{page}: expected one stock keyboard clipping binding")
+        indent = text[text.rfind("\n", 0, text.index(clip_binding)) + 1:text.index(clip_binding)]
+        text = text.replace(clip_binding, ("\n" + indent).join((
+            offset_comment,
+            "x: stack.currentOrientation === Orientation.Landscape ? stack.panelSize : 0",
+            "y: stack.currentOrientation === Orientation.PortraitInverted ? stack.panelSize : 0",
+            clip_binding,
+        )), 1)
+
+    if text == original:
+        return
+
+    backup = page.with_name(page.name + ".before-nabu-keyboard-geometry")
+    if not backup.exists():
+        copy2(page, backup)
+    with NamedTemporaryFile(dir=page.parent, delete=False) as output:
+        staged = Path(output.name)
+        try:
+            output.write(text.encode("utf-8"))
+            output.close()
+            stat = page.stat()
+            if (stat.st_uid, stat.st_gid) != (os.geteuid(), os.getegid()):
+                os.chown(staged, stat.st_uid, stat.st_gid)
+            copymode(page, staged)
+            staged.replace(page)
+        finally:
+            if staged.exists():
+                staged.unlink()
+
+
+if __name__ == "__main__":
+    update(Path("/usr/lib64/qt5/qml/Sailfish/Silica/ApplicationWindow.qml"))

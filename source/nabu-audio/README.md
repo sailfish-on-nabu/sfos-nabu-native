@@ -6,6 +6,8 @@ highpass.c implements the same Butterworth response as the ffmpeg highpass=f=200
 
 The nabu-speaker-filter user service loads the filter after PulseAudio and volume initialization. It recognizes both HiFi and playback-only Speaker physical sink names, preserves a lower volume and limits startup to 10400 (approximately 16%) during debugging, and directs built-in-speaker playback through nabu_speaker. It preserves an existing non-speaker default output. Bluetooth outputs are not filtered. Existing per-app explicit output choices may still bypass the default sink.
 
+The playback-only UCM verb uses device name SpeakerFallback, while HiFi uses Speaker. Keep these names distinct: PulseAudio 17 indexes card ports by UCM device name across verbs. Reusing Speaker for both can leave the port bound to another verb's device and abort in pa_alsa_ucm_set_port (dev == data->device), blocking user-session startup. The volume and filter helpers recognize the new fallback sink and the legacy name. On-device validation on 2026-12-04 passed HiFi/Speaker profile switching and three PulseAudio service restarts; the session completion flags were created and no startup jobs remained. This does not verify microphone recording or listening quality.
+
 To disable on the device:
 
     systemctl --user mask nabu-speaker-filter.service
